@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from newtrobat_editor import AgentRequestError, execute_request
@@ -57,7 +58,7 @@ class CopilotEditorTests(unittest.TestCase):
             self.assertEqual(result["scenes"][0]["objects"][0]["scripts"][0]["type"], "StartScript")
             self.assertEqual(
                 [brick["type"] for brick in result["scenes"][0]["objects"][0]["scripts"][0]["bricks"]],
-                ["SetVariableBrick", "ShowVarFontBrick"],
+                ["SetVariableBrick", "ShowTextColorSizeAlignmentBrick"],
             )
             self.assertEqual(
                 result["scenes"][0]["objects"][0]["scripts"][1]["type"],
@@ -68,6 +69,15 @@ class CopilotEditorTests(unittest.TestCase):
                 "ChangeVariableBrick",
             )
             self.assertTrue(execute_request({"action": "validate", "path": path})["valid"])
+            with zipfile.ZipFile(path) as archive:
+                root = ET.fromstring(archive.read("code.xml"))
+            display_brick = root.find(".//brick[@type='ShowTextColorSizeAlignmentBrick']")
+            self.assertIsNotNone(display_brick)
+            self.assertEqual(
+                {formula.get("category") for formula in display_brick.findall("./formulaList/formula")},
+                {"X_POSITION", "Y_POSITION", "SIZE", "COLOR"},
+            )
+            self.assertIsNotNone(display_brick.find("userVariable"))
 
     def test_json_command_line(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

@@ -222,12 +222,12 @@ def _create_clicker(request: dict[str, Any]) -> dict[str, Any]:
             add_counter_brick(start_bricks, "SetVariableBrick", {"VARIABLE": "0"}, variable, groups)
             add_counter_brick(
                 start_bricks,
-                "ShowVarFontBrick",
+                "ShowTextColorSizeAlignmentBrick",
                 {
-                    "X_POSITION": "0",
-                    "Y_POSITION": "250",
-                    "SIZE": "40",
-                    "COLOR": '"#ffffff"',
+                    "X_POSITION": "100",
+                    "Y_POSITION": "200",
+                    "SIZE": "120",
+                    "COLOR": '"#FF0000"',
                 },
                 variable,
                 groups,
