@@ -26,6 +26,7 @@ from newtrobat_core import (  # noqa: E402
     make_object,
     make_scene,
     make_script,
+    make_variable,
     parse_formula_text,
     set_formula,
     validate,
@@ -170,6 +171,78 @@ def _find_category(brick_type: str, category: str, value: str, brick: ET.Element
     set_formula(brick, category, formula)
 
 
+def _create_clicker(request: dict[str, Any]) -> dict[str, Any]:
+    path = Path(_required_string(request, "path"))
+    name = request.get("name", "Кликер")
+    scene_name = request.get("scene", "Сцена")
+    variable_name = request.get("variable", "Клики")
+    if not all(isinstance(value, str) and value for value in (name, scene_name, variable_name)):
+        raise AgentRequestError("'name', 'scene' and 'variable' must be non-empty strings")
+
+    project = Project.new(name=name, scene=scene_name)
+    scene = _item(project.scenes(), 0, "scene")
+    objects = child(scene, "objectList")
+    if objects is None or not len(objects):
+        raise AgentRequestError("New project has no default background object")
+    background = objects[0]
+    scripts = child(background, "scriptList")
+    if scripts is None:
+        scripts = ET.SubElement(background, "scriptList")
+
+    def add_counter_brick(
+        brick_list: ET.Element,
+        brick_type: str,
+        formulas: dict[str, str],
+        variable: ET.Element,
+        groups: dict[ET.Element, list[ET.Element]],
+    ) -> None:
+        brick = make_brick(brick_type)
+        for category, expression in formulas.items():
+            _find_category(brick_type, category, expression, brick)
+        reference = ET.Element("userVariable", {"reference": "."})
+        insert_at = 0
+        for index, field in enumerate(brick):
+            if field.tag in ("brickId", "commentedOut", "formulaList"):
+                insert_at = index + 1
+        brick.insert(insert_at, reference)
+        brick_list.append(brick)
+        groups.setdefault(variable, []).append(reference)
+
+    try:
+        with project.edit() as groups:
+            variable = make_variable(variable_name)
+            variables = child(project.root, "programVariableList")
+            if variables is None:
+                variables = ET.SubElement(project.root, "programVariableList")
+            variables.append(variable)
+
+            start_script = make_script("StartScript")
+            scripts.append(start_script)
+            start_bricks = child(start_script, "brickList")
+            add_counter_brick(start_bricks, "SetVariableBrick", {"VARIABLE": "0"}, variable, groups)
+            add_counter_brick(
+                start_bricks,
+                "ShowVarFontBrick",
+                {
+                    "X_POSITION": "0",
+                    "Y_POSITION": "250",
+                    "SIZE": "40",
+                    "COLOR": '"#ffffff"',
+                },
+                variable,
+                groups,
+            )
+
+            touch_script = make_script("WhenTouchDownScript")
+            scripts.append(touch_script)
+            touch_bricks = child(touch_script, "brickList")
+            add_counter_brick(touch_bricks, "ChangeVariableBrick", {"VARIABLE_CHANGE": "1"}, variable, groups)
+        project.save(str(path), backup=False)
+    except (FormulaSyntaxError, OSError, ValueError, KeyError) as error:
+        raise AgentRequestError(f"Unable to create clicker: {error}") from error
+    return _inspect(project)
+
+
 def _edit(request: dict[str, Any]) -> dict[str, Any]:
     action = _required_string(request, "action")
     path = Path(_required_string(request, "path"))
@@ -290,6 +363,8 @@ def execute_request(request: dict[str, Any]) -> dict[str, Any]:
         project = Project.new(name=name, scene=scene_name)
         project.save(str(path), backup=False)
         return _inspect(project)
+    if action == "create_clicker":
+        return _create_clicker(request)
     path_value = request.get("path")
     if not isinstance(path_value, str) or not path_value:
         raise AgentRequestError("'path' is required")

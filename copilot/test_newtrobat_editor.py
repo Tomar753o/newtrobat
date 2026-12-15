@@ -44,6 +44,31 @@ class CopilotEditorTests(unittest.TestCase):
             self.assertEqual(result["scenes"][0]["objects"][1]["scripts"][0]["bricks"][0]["type"], "WaitBrick")
             self.assertTrue(execute_request({"action": "validate", "path": path})["valid"])
 
+    def test_create_clicker_builds_valid_tap_counter(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = str(Path(temp) / "clicker.newtrobat")
+            result = execute_request({
+                "action": "create_clicker",
+                "path": path,
+                "name": "Кликер",
+                "variable": "Клики",
+            })
+            self.assertEqual(result["name"], "Кликер")
+            self.assertEqual(result["scenes"][0]["objects"][0]["scripts"][0]["type"], "StartScript")
+            self.assertEqual(
+                [brick["type"] for brick in result["scenes"][0]["objects"][0]["scripts"][0]["bricks"]],
+                ["SetVariableBrick", "ShowVarFontBrick"],
+            )
+            self.assertEqual(
+                result["scenes"][0]["objects"][0]["scripts"][1]["type"],
+                "WhenTouchDownScript",
+            )
+            self.assertEqual(
+                result["scenes"][0]["objects"][0]["scripts"][1]["bricks"][0]["type"],
+                "ChangeVariableBrick",
+            )
+            self.assertTrue(execute_request({"action": "validate", "path": path})["valid"])
+
     def test_json_command_line(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             path = str(Path(temp) / "cli.newtrobat")

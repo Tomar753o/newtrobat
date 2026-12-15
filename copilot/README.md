@@ -27,6 +27,7 @@ echo '{"action":"inspect","path":"project.newtrobat"}' \
 {"action":"inspect","path":"project.newtrobat"}
 {"action":"validate","path":"project.newtrobat"}
 {"action":"create","path":"project.newtrobat","name":"Проект агента"}
+{"action":"create_clicker","path":"clicker.newtrobat","name":"Кликер"}
 {"action":"add_object","path":"project.newtrobat","scene_index":0,"name":"Игрок"}
 {"action":"add_script","path":"project.newtrobat","scene_index":0,"object_index":1,"type":"StartScript"}
 {"action":"add_brick","path":"project.newtrobat","scene_index":0,"object_index":1,"script_index":0,"type":"WaitBrick","formulas":{"TIME_TO_WAIT_IN_SECONDS":"1"}}
@@ -39,6 +40,16 @@ echo '{"action":"inspect","path":"project.newtrobat"}' \
 запросы сохраняют изменения в том же архиве. Синтаксис формул, типы блоков,
 поля и исправление XML-ссылок делегированы общему ядру
 `python/newtrobat_core.py`.
+
+`create_clicker` строит минимальный проект: счётчик создаётся со значением 0,
+отображается на сцене и увеличивается на 1 при каждом касании экрана.
+Имя проекта, сцены и переменной можно задать ключами `name`, `scene` и
+`variable`. Например, готовый кликер можно создать одной командой:
+
+```bash
+echo '{"action":"create_clicker","path":"clicker.newtrobat"}' \
+  | python3 copilot/newtrobat_editor.py --json
+```
 
 Для старых проектов с плоским `objectList` без сцен `inspect` сообщает
 `layout: "legacy_flat"` и возвращает объекты отдельно в
